@@ -20,7 +20,7 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
 DB_PATH = Path(os.getenv("BOT_DB_PATH", "support_bot.sqlite3"))
 GIF_DIR = Path(os.getenv("BOT_GIF_DIR", str(Path(__file__).with_name("gifs"))))
 WELCOME_GIF = Path(os.getenv("WELCOME_GIF_PATH", str(GIF_DIR / "start.gif")))
-WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://shel-mini-app.onrender.com").strip()
 ADMIN_IDS = {int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 AI_CLIENT = AsyncOpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
 MENU_SUPPORT = "💬 Поддержка"
