@@ -8,7 +8,8 @@ WORKDIR /app
 COPY requirements.txt ./requirements.txt
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-COPY help_bot_shel.py ./help_bot_shel.py
+COPY help_bot_shel.py web_api.py run_services.py ./
 COPY gifs/ ./gifs/
+COPY webapp/ ./webapp/
 
-CMD ["python", "help_bot_shel.py"]
+CMD ["python", "run_services.py"]

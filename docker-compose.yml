@@ -8,8 +8,11 @@ services:
       BOT_DB_PATH: /data/support_bot.sqlite3
       BOT_GIF_DIR: /app/gifs
       WELCOME_GIF_PATH: /app/gifs/start.gif
+      PORT: 8000
     volumes:
       - shel-data:/data
+    ports:
+      - "8000:8000"
 
 volumes:
   shel-data:
