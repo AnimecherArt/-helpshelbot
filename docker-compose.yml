@@ -1,0 +1,15 @@
+services:
+  shel-bot:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BOT_DB_PATH: /data/support_bot.sqlite3
+      BOT_GIF_DIR: /app/gifs
+      WELCOME_GIF_PATH: /app/gifs/start.gif
+    volumes:
+      - shel-data:/data
+
+volumes:
+  shel-data:
