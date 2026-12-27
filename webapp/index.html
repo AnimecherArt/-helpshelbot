@@ -3,599 +3,191 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3f5ff">
-  <title>SHEL — помощь рядом</title>
+  <meta name="theme-color" content="#fdf1dc">
+  <title>SHEL — Бюро помощи</title>
+  <link rel="icon" href="/assets/logo.jpg">
+  <link rel="stylesheet" href="/assets/style.css?v=2">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #f3f5ff;
-      --surface: rgba(255,255,255,.82);
-      --surface-solid: #fff;
-      --ink: #1c2140;
-      --muted: #737993;
-      --line: rgba(41,52,105,.10);
-      --primary: #5d65e8;
-      --primary-dark: #444bc8;
-      --accent: #ffcf6a;
-      --mint: #d9f7ed;
-      --shadow: 0 16px 40px rgba(39,46,105,.10);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 90% 5%, rgba(189,199,255,.65), transparent 30%),
-        radial-gradient(circle at 0% 42%, rgba(218,247,239,.55), transparent 28%),
-        var(--bg);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      -webkit-font-smoothing: antialiased;
-      padding: max(18px, env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
-      transition: background .25s, color .25s;
-    }
-    body[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #111527;
-      --surface: rgba(29,35,59,.88);
-      --surface-solid: #1d233b;
-      --ink: #f3f5ff;
-      --muted: #a4abc9;
-      --line: rgba(222,226,255,.11);
-      --primary: #858bff;
-      --primary-dark: #a3a8ff;
-      --accent: #ffd577;
-      --mint: #243f43;
-      --shadow: 0 18px 44px rgba(0,0,0,.22);
-    }
-    body.large-text { font-size: 18px; }
-    button, select { font: inherit; }
-    button { color: inherit; }
-    .shell { width: min(100%, 460px); margin: 0 auto; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; margin: 2px 2px 20px; }
-    .brand { display:flex; gap:11px; align-items:center; }
-    .brand-mark {
-      width:44px; height:44px; display:grid; place-items:center; border-radius:16px;
-      color:white; font-weight:900; letter-spacing:-.08em; font-size:19px;
-      background:linear-gradient(145deg,#7179fb,#484fcf); box-shadow:0 8px 18px rgba(78,86,217,.25);
-    }
-    .brand-name { font-size:17px; font-weight:850; letter-spacing:.02em; }
-    .brand-tag { font-size:11px; color:var(--muted); margin-top:2px; }
-    .icon-button { border:1px solid var(--line); background:var(--surface); width:42px;height:42px;border-radius:15px; cursor:pointer; }
-    .hero {
-      position:relative; overflow:hidden; padding:22px; min-height:190px; border-radius:28px;
-      color:white; background:linear-gradient(135deg,#343b9a,#656ced 65%,#8990ff); box-shadow:var(--shadow);
-    }
-    .hero::after { content:"✦"; position:absolute; right:18px; top:8px; font-size:68px; color:rgba(255,255,255,.16); transform:rotate(12deg); }
-    .hero-eyebrow { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:99px; background:rgba(255,255,255,.15); font-size:11px; font-weight:700; }
-    .hero h1 { position:relative; z-index:1; margin:16px 0 7px; font-size:27px; line-height:1.08; letter-spacing:-.04em; }
-    .hero p { position:relative; z-index:1; max-width:280px; margin:0; color:rgba(255,255,255,.82); font-size:14px; line-height:1.45; }
-    .status { display:flex; align-items:center; gap:7px; margin-top:18px; font-size:11px; color:rgba(255,255,255,.86); }
-    .status-dot { width:7px;height:7px;border-radius:50%; background:#7df0bd; box-shadow:0 0 0 4px rgba(125,240,189,.15); }
-    .section-heading { display:flex; align-items:end; justify-content:space-between; margin:24px 3px 12px; }
-    .section-heading h2 { margin:0; font-size:17px; letter-spacing:-.02em; }
-    .section-heading span { color:var(--muted); font-size:11px; }
-    .actions { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
-    .action-card { min-height:135px; padding:15px; border:1px solid var(--line); border-radius:22px; background:var(--surface); box-shadow:0 8px 20px rgba(39,46,105,.04); text-align:left; cursor:pointer; transition:transform .18s,border-color .18s; }
-    .action-card:active { transform:scale(.98); }
-    .action-icon { display:grid; place-items:center; width:38px;height:38px;border-radius:14px; background:#e7eaff; font-size:19px; }
-    .action-card.bug .action-icon { background:#fff0d9; }
-    [data-theme="dark"] .action-icon { background:#30385f; }
-    [data-theme="dark"] .action-card.bug .action-icon { background:#514333; }
-    .action-title { display:block; margin-top:12px; font-weight:800; font-size:14px; }
-    .action-copy { display:block; margin-top:4px; color:var(--muted); font-size:11px; line-height:1.35; }
-    .plus-card { margin-top:14px; padding:16px; border:1px solid rgba(106,116,234,.18); border-radius:23px; background:linear-gradient(125deg,rgba(229,232,255,.88),var(--surface)); }
-    [data-theme="dark"] .plus-card { background:linear-gradient(125deg,#292e59,var(--surface)); }
-    .plus-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .plus-label { display:flex; align-items:center; gap:9px; }
-    .plus-star { display:grid; place-items:center; width:35px;height:35px;border-radius:13px; background:var(--accent); color:#443a23; }
-    .plus-title { font-weight:850; font-size:14px; }
-    .plus-sub { margin-top:3px; color:var(--muted); font-size:11px; }
-    .switch { position:relative; width:48px;height:28px; border:0; border-radius:99px; background:#b8bfd7; cursor:pointer; transition:background .18s; }
-    .switch::after { content:""; position:absolute; top:4px; left:4px; width:20px;height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.15); transition:transform .18s; }
-    .switch[aria-checked="true"] { background:var(--primary); }
-    .switch[aria-checked="true"]::after { transform:translateX(20px); }
-    .plus-details { margin-top:13px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; line-height:1.45; }
-    .plus-details[hidden] { display:none; }
-    .plus-shortcuts { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
-    .chip { padding:8px 10px; border:1px solid var(--line); border-radius:99px; background:var(--surface-solid); font-size:11px; cursor:pointer; }
-    .tip { display:flex; align-items:flex-start; gap:11px; margin-top:14px; padding:15px; border-radius:20px; background:var(--surface); border:1px solid var(--line); }
-    .tip-icon { font-size:19px; }
-    .tip strong { display:block; font-size:12px; }
-    .tip p { margin:4px 0 0; color:var(--muted); font-size:11px; line-height:1.4; }
-    .page { display:none; }
-    .page.active { display:block; animation:rise .2s ease-out; }
-    @keyframes rise { from { opacity:0; transform:translateY(5px); } to {opacity:1;transform:none;} }
-    .page-title { margin:4px 3px 16px; font-size:24px; letter-spacing:-.04em; }
-    .guide-list { display:grid; gap:10px; }
-    .guide-item { padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--surface); }
-    .guide-item strong { display:block; font-size:14px; }
-    .guide-item p { margin:6px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
-    .setting-card { padding:4px 15px; border:1px solid var(--line); border-radius:22px; background:var(--surface); }
-    .setting-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
-    .setting-row:last-child { border:0; }
-    .setting-name { font-size:13px; font-weight:750; }
-    .setting-desc { margin-top:3px; color:var(--muted); font-size:11px; }
-    .select { max-width:136px; padding:9px 11px; color:var(--ink); background:var(--surface-solid); border:1px solid var(--line); border-radius:12px; }
-    .privacy-note { margin:13px 4px; color:var(--muted); font-size:11px; line-height:1.5; }
-    .bottom-nav { position:fixed; z-index:5; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; width:min(calc(100% - 28px),430px); padding:7px; border:1px solid var(--line); border-radius:20px; background:var(--surface-solid); box-shadow:0 10px 30px rgba(25,30,70,.15); backdrop-filter:blur(16px); }
-    .nav-button { flex:1; padding:9px 4px; border:0; border-radius:14px; background:transparent; color:var(--muted); cursor:pointer; font-size:10px; font-weight:750; }
-    .nav-button span { display:block; margin-bottom:3px; font-size:16px; }
-    .nav-button.active { color:var(--primary-dark); background:rgba(105,113,232,.10); }
-    .toast { position:fixed; z-index:10; left:50%; bottom:88px; transform:translate(-50%,12px); opacity:0; padding:11px 14px; border-radius:14px; background:#222844; color:#fff; font-size:12px; pointer-events:none; transition:.2s; white-space:nowrap; }
-    .toast.show { opacity:1; transform:translate(-50%,0); }
-    .command-list { display:grid; gap:9px; }
-    .command-card { display:flex; align-items:center; gap:12px; width:100%; padding:13px; text-align:left; border:1px solid var(--line); border-radius:17px; background:var(--surface); cursor:pointer; }
-    .command-card img { width:46px; height:46px; object-fit:cover; border-radius:13px; }
-    .command-card strong { display:block; font-size:13px; }
-    .command-card small { display:block; margin-top:3px; color:var(--muted); font-size:11px; }
-    .chat-box { display:flex; flex-direction:column; height:min(62vh,590px); min-height:310px; overflow:hidden; border:1px solid var(--line); border-radius:22px; background:var(--surface); }
-    .chat-status { padding:11px 14px; border-bottom:1px solid var(--line); color:var(--muted); font-size:11px; }
-    .chat-messages { flex:1; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px; }
-    .chat-empty { margin:auto; max-width:240px; color:var(--muted); text-align:center; font-size:12px; line-height:1.45; }
-    .bubble { max-width:88%; align-self:flex-start; padding:11px 12px; border:1px solid var(--line); border-radius:17px 17px 17px 5px; background:var(--surface-solid); font-size:13px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .bubble.user { align-self:flex-end; border:0; border-radius:17px 17px 5px 17px; background:var(--primary); color:white; }
-    .bubble img { display:block; width:min(100%,230px); max-height:180px; object-fit:cover; margin:0 0 8px; border-radius:12px; }
-    .chat-form { display:flex; align-items:end; gap:8px; padding:10px; border-top:1px solid var(--line); }
-    .chat-input { flex:1; resize:none; min-height:42px; max-height:100px; padding:10px 12px; color:var(--ink); background:var(--surface-solid); border:1px solid var(--line); border-radius:14px; font:inherit; font-size:13px; }
-    .send-button { min-width:46px; height:42px; border:0; border-radius:14px; background:var(--primary); color:white; font-weight:800; cursor:pointer; }
-    .form-card { display:grid; gap:11px; padding:15px; border:1px solid var(--line); border-radius:20px; background:var(--surface); }
-    .form-card label { display:grid; gap:6px; font-size:12px; font-weight:750; }
-    .form-card textarea { min-height:88px; resize:vertical; padding:10px; color:var(--ink); background:var(--surface-solid); border:1px solid var(--line); border-radius:12px; font:inherit; font-size:13px; }
-    .primary-button { min-height:42px; padding:10px 14px; border:0; border-radius:13px; background:var(--primary); color:white; font-weight:800; cursor:pointer; }
-    .admin-result { margin-top:12px; padding:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface); font-size:12px; line-height:1.5; white-space:pre-wrap; }
-  </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="topbar">
-      <div class="brand"><div class="brand-mark">S</div><div><div class="brand-name">SHEL</div><div class="brand-tag" id="brandTag">Бюро помощи рядом</div></div></div>
-      <button class="icon-button" type="button" data-page="settings" aria-label="Настройки">⚙️</button>
-    </header>
+  <svg width="0" height="0" hidden>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 10v10h12V10"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4Zm0 6v4m0 3v.1"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.500 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 1 3 3 3 5.500"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-11"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3-7-8-1Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8Z"/></symbol>
+  </svg>
 
-    <section class="page active" id="homePage">
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/emblem.jpg" alt="Логотип SHEL">
+      <div><b>SHEL</b><small id="brandTag" data-i="brand">Бюро помощи</small></div>
+    </div>
+    <label class="duty" id="duty" hidden><span id="dutyText">Не на смене</span><button class="switch" id="dutySwitch" type="button" role="switch" aria-checked="false" aria-label="Дежурство"></button></label>
+    <button class="pill" id="staffEntry" type="button" data-page="login"><svg><use href="#i-lock"/></svg><span data-i="staffEntry">Персонал</span></button>
+  </header>
+
+  <main>
+    <!-- ===== Пользователь ===== -->
+    <section class="page active" id="page-home">
       <div class="hero">
-        <div class="hero-eyebrow" id="heroEyebrow">💛 МЫ РЯДОМ</div>
-        <h1>Привет, <span id="userName">друг</span>!</h1>
-        <p id="heroCopy">Здесь можно спокойно попросить помощи или рассказать о проблеме.</p>
-        <div class="status"><i class="status-dot"></i> <span id="supportStatus">Поддержка SHEL на связи</span></div>
+        <img src="/assets/logo.jpg" alt="SHEL — бюро помощи">
+        <h1><span data-i="hello">Привет</span>, <span id="userName">друг</span>!</h1>
+        <p data-i="heroCopy">Здесь можно спокойно попросить помощи или рассказать о проблеме.</p>
       </div>
-
-      <div class="section-heading"><h2 id="homeHeading">Чем помочь?</h2><span id="homeSubheading">выбери действие</span></div>
-      <div class="actions">
-        <button class="action-card" type="button" data-action="support"><span class="action-icon">💬</span><span class="action-title" id="supportTitle">Поддержка</span><span class="action-copy" id="supportCopy">Задать вопрос команде</span></button>
-        <button class="action-card bug" type="button" data-action="bug"><span class="action-icon">🛠️</span><span class="action-title" id="bugTitle">Сообщить об ошибке</span><span class="action-copy" id="bugCopy">Помочь нам всё исправить</span></button>
+      <div class="tiles">
+        <button class="tile wide primary" type="button" data-action="support"><i><svg><use href="#i-chat"/></svg></i><b data-i="support">Поддержка</b><small data-i="supportCopy">Написать оператору или ИИ-помощнику</small></button>
+        <button class="tile" type="button" data-action="bug"><i><svg><use href="#i-bug"/></svg></i><b data-i="bug">Сообщить об ошибке</b><small data-i="bugCopy">Можно с фото или видео</small></button>
+        <button class="tile" type="button" data-action="apply"><i><svg><use href="#i-team"/></svg></i><b data-i="apply">В команду</b><small data-i="applyCopy">Заполнить анкету SHEL</small></button>
       </div>
+      <button class="row-card" type="button" data-page="plans"><i><svg><use href="#i-star"/></svg></i><span><b>SHEL+</b><small data-i="plusCopy">Дополнительные режимы ответа в чате</small></span><em>›</em></button>
+    </section>
 
-      <section class="plus-card">
-        <div class="plus-top">
-          <div class="plus-label"><span class="plus-star">✦</span><div><div class="plus-title">Режим SHEL+</div><div class="plus-sub">Больше подсказок и быстрых действий</div></div></div>
-          <button class="switch" id="plusSwitch" type="button" role="switch" aria-label="Режим SHEL плюс" aria-checked="false"></button>
+    <section class="page" id="page-chat">
+      <div class="chat">
+        <div class="chat-status" id="chatStatus" data-i="chatHint">Напиши сообщение — его увидит оператор или ИИ.</div>
+        <div class="chips" id="chatModes" hidden>
+          <button class="chip active" type="button" data-mode="normal" data-i="modeNormal">Обычный</button>
+          <button class="chip" type="button" data-mode="calm" data-i="modeCalm">Спокойно</button>
+          <button class="chip" type="button" data-mode="steps" data-i="modeSteps">По шагам</button>
+          <button class="chip" type="button" data-mode="summary" data-i="modeSummary">Кратко</button>
         </div>
-        <div class="plus-details" id="plusDetails" hidden>
-          <div id="plusStatus">Режим с подсказками и короткими шаблонами ответа.</div>
-          <div class="plus-shortcuts"><button class="chip" type="button" data-page="guide">Памятка</button><button class="chip" type="button" data-action="apply">В команду SHEL</button><button class="chip" type="button" data-action="privacy">Приватность</button></div>
-          <div class="plus-shortcuts" id="plusChatModes" hidden><button class="chip" type="button" data-mode="calm">Спокойный ответ</button><button class="chip" type="button" data-mode="steps">По шагам</button><button class="chip" type="button" data-mode="summary">Коротко</button></div>
-          <button class="chip" type="button" data-page="plans" style="margin-top:10px">Тарифы SHEL+ →</button>
-        </div>
-      </section>
-
-      <div class="tip"><span class="tip-icon">🌱</span><div><strong>Можно начать с малого</strong><p>Напиши, что случилось. Не обязательно сразу всё объяснять подробно.</p></div></div>
-    </section>
-
-    <section class="page" id="guidePage">
-      <h1 class="page-title">Небольшая памятка</h1>
-      <div class="guide-list">
-        <article class="guide-item"><strong>💬 Как попросить помощи</strong><p>Опиши, что происходит сейчас и какой ответ или следующий шаг был бы полезен.</p></article>
-        <article class="guide-item"><strong>🛠️ Как сообщить об ошибке</strong><p>Укажи, что случилось и на каком шаге. Если удобно, приложи скриншот или видео.</p></article>
-        <article class="guide-item"><strong>🔒 Береги личные данные</strong><p>Не отправляй пароли, адрес, номер телефона или платёжные данные. Историю можно удалить командой /clear.</p></article>
-      </div>
-      <div class="tip"><span class="tip-icon">✨</span><div><strong>Не знаешь, с чего начать?</strong><p>Нажми «Поддержка» — можно написать даже коротко: «Мне нужна помощь».</p></div></div>
-    </section>
-
-    <section class="page" id="settingsPage">
-      <h1 class="page-title">Настройки</h1>
-      <div class="setting-card">
-        <div class="setting-row"><div><div class="setting-name">Оформление</div><div class="setting-desc">Подстроить вид приложения</div></div><select class="select" id="themeSelect" aria-label="Оформление"><option value="system">Как в Telegram</option><option value="light">Светлое</option><option value="dark">Тёмное</option></select></div>
-        <div class="setting-row"><div><div class="setting-name">Режим SHEL+</div><div class="setting-desc">Показывать расширенные подсказки</div></div><button class="switch" id="settingsPlus" type="button" role="switch" aria-label="Режим SHEL плюс" aria-checked="false"></button></div>
-        <div class="setting-row"><div><div class="setting-name">Крупный текст</div><div class="setting-desc">Увеличить подписи и описания</div></div><button class="switch" id="textSwitch" type="button" role="switch" aria-label="Крупный текст" aria-checked="false"></button></div>
-        <div class="setting-row"><div><div class="setting-name">Виброотклик</div><div class="setting-desc">Лёгкий сигнал при нажатии</div></div><button class="switch" id="hapticSwitch" type="button" role="switch" aria-label="Виброотклик" aria-checked="true"></button></div>
-        <div class="setting-row"><div><div class="setting-name">Язык</div><div class="setting-desc">Язык интерфейса приложения</div></div><select class="select" id="languageSelect" aria-label="Язык"><option value="ru">Русский</option><option value="en">English</option></select></div>
-        <div class="setting-row"><div><div class="setting-name">Подписка SHEL+</div><div class="setting-desc" id="subscriptionStatus">Проверяю статус…</div></div><button class="chip" type="button" data-page="plans">Тарифы</button></div>
-      </div>
-      <p class="privacy-note">Настройки оформления хранятся в браузере Telegram на твоём устройстве. Имя используется только для приветствия на этом экране.</p>
-      <button class="action-card" type="button" data-action="privacy" style="width:100%;min-height:72px"><span class="action-title" style="margin-top:0">Посмотреть правила приватности →</span><span class="action-copy">Открыть сообщение бота о данных</span></button>
-    </section>
-
-    <section class="page" id="chatPage">
-      <h1 class="page-title">Чат SHEL</h1>
-      <div class="chat-box">
-        <div class="chat-status" id="chatStatus">Напиши сообщение — его увидит оператор или ИИ.</div>
-        <div class="plus-shortcuts" id="chatModes" hidden><button class="chip" type="button" data-mode="calm">Спокойно</button><button class="chip" type="button" data-mode="steps">По шагам</button><button class="chip" type="button" data-mode="summary">Кратко</button></div>
-        <div class="chat-messages" id="chatMessages"><div class="chat-empty">Здесь появится переписка с поддержкой SHEL.</div></div>
-        <form class="chat-form" id="chatForm"><textarea class="chat-input" id="chatInput" placeholder="Напиши сообщение…" maxlength="3500" required></textarea><button class="send-button" type="submit" aria-label="Отправить">➤</button></form>
+        <div class="messages" id="chatMessages"></div>
+        <form class="composer" id="chatForm"><textarea id="chatInput" rows="1" maxlength="3500" data-ph="messagePh" placeholder="Напиши сообщение…" required></textarea><button type="submit" aria-label="Отправить"><svg><use href="#i-send"/></svg></button></form>
       </div>
     </section>
 
-    <section class="page" id="commandsPage">
-      <h1 class="page-title">Команды и действия</h1>
-      <button class="command-card" type="button" data-page="plans"><span class="plus-star">✦</span><span><strong>Тарифы SHEL+</strong><small>Месяц, год и навсегда</small></span></button>
-      <div class="command-list" id="commandList"></div>
-      <div class="admin-result" id="commandResult" hidden></div>
-      <form class="form-card" id="broadcastForm" hidden>
-        <label>Текст рассылки<textarea id="broadcastText" maxlength="3900" required></textarea></label>
-        <button class="primary-button" type="submit">Подготовить рассылку</button>
-        <button class="chip" id="broadcastConfirm" type="button" hidden>Подтвердить отправку</button>
+    <section class="page" id="page-bug">
+      <h2 data-i="bug">Сообщить об ошибке</h2>
+      <form class="card form" id="bugForm">
+        <label><span data-i="bugWhat">1. Что именно произошло?</span><textarea id="bugProblem" minlength="3" maxlength="1500" required></textarea></label>
+        <label><span data-i="bugStep">2. На каком шаге возникла проблема?</span><textarea id="bugStep" minlength="3" maxlength="1500" required></textarea></label>
+        <label class="drop"><span data-i="attach">📎 Фото или видео (до 5 файлов, по 20 МБ)</span><input id="bugFiles" type="file" accept="image/*,video/*" multiple></label>
+        <div class="chips" id="fileList"></div>
+        <button class="button" type="submit" data-i="sendReport">Отправить отчёт</button>
       </form>
+      <div class="result" id="bugResult" hidden></div>
     </section>
 
-    <section class="page" id="applyPage">
-      <h1 class="page-title">Заявка в команду</h1>
-      <div class="tip"><span class="tip-icon">😇</span><div><strong>Набор в SHEL</strong><p>Напиши имя или ник, возраст, часовой пояс, желаемую роль, опыт и почему хочешь помогать.</p></div></div>
-      <form class="form-card" id="applyForm"><label>Анкета<textarea id="applyText" maxlength="3500" placeholder="Имя / ник, возраст, часовой пояс, роль, опыт…" required></textarea></label><button class="primary-button" type="submit">Отправить заявку</button></form>
-      <div class="admin-result" id="applyResult" hidden></div>
+    <section class="page" id="page-apply">
+      <h2 data-i="applyTitle">Набор в команду SHEL</h2>
+      <div class="card note" data-i="applyNote">Позиции без оплаты — это волонтёрский проект. Взамен: живое комьюнити, практика и возможность помогать игрокам.</div>
+      <form class="card form" id="applyForm">
+        <ol data-i-html="applyList"></ol>
+        <label><span data-i="applyLabel">Анкета (одним сообщением)</span><textarea id="applyText" rows="10" minlength="10" maxlength="3500" required></textarea></label>
+        <small class="muted" data-i="applySafe">Для связи укажи только Telegram-тег. Не присылай телефон, адрес или пароли.</small>
+        <button class="button" type="submit" data-i="sendApply">Отправить заявку</button>
+      </form>
+      <div class="result" id="applyResult" hidden></div>
     </section>
 
-    <section class="page" id="bugPage">
-      <h1 class="page-title">Сообщить об ошибке</h1>
-      <form class="form-card" id="bugForm"><label>Что произошло?<textarea id="bugProblem" maxlength="1500" required></textarea></label><label>На каком шаге?<textarea id="bugStep" maxlength="1500" required></textarea></label><button class="primary-button" type="submit">Отправить отчёт</button></form>
-      <div class="admin-result" id="bugResult" hidden></div>
-      <p class="privacy-note">Скриншот можно отправить в Telegram-чате поддержки.</p>
-    </section>
-
-    <section class="page" id="plansPage">
-      <h1 class="page-title">SHEL+ — планы доступа</h1>
-      <p class="privacy-note">Расширенные режимы чата: спокойный ответ, план по шагам и краткое резюме.</p>
-      <div class="guide-list">
-        <article class="guide-item"><strong id="monthPlanTitle">На 30 дней</strong><p id="monthPlanInfo">100 Telegram Stars · примерно 107 грн · без автопродления</p><button class="primary-button" id="monthPlanButton" type="button" data-buy-plan="month">Купить на месяц</button></article>
-        <article class="guide-item"><strong id="yearPlanTitle">На год</strong><p id="yearPlanInfo">900 Telegram Stars · примерно 970 грн</p><button class="primary-button" id="yearPlanButton" type="button" data-buy-plan="year">Купить на год</button></article>
-        <article class="guide-item"><strong id="lifePlanTitle">Навсегда</strong><p id="lifePlanInfo">2500 Telegram Stars · примерно 2700 грн</p><button class="primary-button" id="lifePlanButton" type="button" data-buy-plan="lifetime">Купить навсегда</button></article>
+    <section class="page" id="page-more">
+      <h2 data-i="more">Все команды</h2>
+      <div class="list">
+        <button class="row-card" type="button" data-action="support"><i>💬</i><span><b data-i="support">Поддержка</b><small>/support</small></span><em>›</em></button>
+        <button class="row-card" type="button" data-action="bug"><i>🛠</i><span><b data-i="bug">Сообщить об ошибке</b><small>/bug</small></span><em>›</em></button>
+        <button class="row-card" type="button" data-action="apply"><i>😇</i><span><b data-i="apply">В команду</b><small>/apply</small></span><em>›</em></button>
+        <button class="row-card" type="button" data-cmd="privacy"><i>🔒</i><span><b data-i="privacy">Приватность</b><small>/privacy</small></span><em>›</em></button>
+        <button class="row-card" type="button" data-cmd="myid"><i>🪪</i><span><b data-i="myid">Мой Telegram ID</b><small>/myid</small></span><em>›</em></button>
+        <button class="row-card" type="button" data-cmd="help"><i>📎</i><span><b data-i="help">Помощь по приложению</b><small>/help</small></span><em>›</em></button>
+        <button class="row-card" type="button" data-page="plans"><i>✨</i><span><b data-i="paysupport">Тарифы и помощь с оплатой</b><small>/paysupport</small></span><em>›</em></button>
+        <button class="row-card danger" type="button" data-cmd="clear"><i>🧹</i><span><b data-i="clear">Очистить переписку</b><small>/clear</small></span><em>›</em></button>
       </div>
-      <p class="privacy-note">В приложении Telegram цифровой доступ оплачивается только Stars; суммы в гривнах показаны для ориентира. Перед оплатой попроси владельца платёжного аккаунта подтвердить покупку. По вопросам платежей: /paysupport.</p>
-      <div class="admin-result" id="planResult" hidden></div>
+      <div class="result" id="commandResult" hidden></div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <h2 data-i="settings">Настройки</h2>
+      <div class="card">
+        <label class="setting"><span data-i="theme">Оформление</span><select id="themeSelect"><option value="system" data-i="themeSystem">Как в Telegram</option><option value="light" data-i="themeLight">Светлое</option><option value="dark" data-i="themeDark">Тёмное</option></select></label>
+        <label class="setting"><span data-i="language">Язык</span><select id="languageSelect"><option value="ru">Русский</option><option value="en">English</option></select></label>
+        <div class="setting"><span data-i="largeText">Крупный текст</span><button class="switch" id="textSwitch" type="button" role="switch" aria-label="Крупный текст"></button></div>
+        <div class="setting"><span data-i="haptics">Виброотклик</span><button class="switch" id="hapticSwitch" type="button" role="switch" aria-label="Виброотклик"></button></div>
+        <div class="setting"><span><span>SHEL+</span><small class="muted" id="subscriptionStatus">…</small></span><button class="chip" type="button" data-page="plans" data-i="plansShort">Тарифы</button></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-plans">
+      <h2>SHEL+</h2>
+      <p class="muted" data-i="plusAbout">Режимы чата: спокойный ответ, план по шагам и краткое резюме.</p>
+      <div class="list">
+        <article class="card plan"><b data-i="month">30 дней</b><strong>100 ⭐</strong><small data-i="monthInfo">≈ 107 грн, без автопродления</small><button class="button" type="button" data-buy="month" data-i="buy">Купить</button></article>
+        <article class="card plan"><b data-i="year">1 год</b><strong>900 ⭐</strong><small data-i="yearInfo">≈ 970 грн</small><button class="button" type="button" data-buy="year" data-i="buy">Купить</button></article>
+        <article class="card plan"><b data-i="life">Навсегда</b><strong>2500 ⭐</strong><small data-i="lifeInfo">≈ 2700 грн</small><button class="button" type="button" data-buy="lifetime" data-i="buy">Купить</button></article>
+      </div>
+      <p class="muted small" data-i="payNote">Оплата только через Telegram Stars, гривны — для ориентира. Вопросы по оплате: команда /paysupport в боте.</p>
+    </section>
+
+    <!-- ===== Вход для персонала ===== -->
+    <section class="page" id="page-login">
+      <div class="hero login">
+        <img src="/assets/logo.jpg" alt="SHEL">
+        <h1>Вход для персонала</h1>
+        <p>Для операторов и администраторов. Доступ проверяется по твоему аккаунту Telegram, пароль не нужен.</p>
+      </div>
+      <button class="button block" id="loginButton" type="button">Войти через Telegram</button>
+      <div class="result" id="loginResult" hidden></div>
+      <button class="button ghost block" type="button" data-page="home">Назад</button>
+    </section>
+
+    <!-- ===== Кабинет персонала ===== -->
+    <section class="page" id="page-tickets">
+      <h2>Обращения</h2>
+      <div class="banner" id="offDutyBanner" hidden>Ты не на смене. Включи переключатель сверху, чтобы читать переписку и отвечать.</div>
+      <div class="chips"><button class="chip active" type="button" data-filter="all">Все</button><button class="chip" type="button" data-filter="free">Свободные</button><button class="chip" type="button" data-filter="mine">Мои</button></div>
+      <div class="list" id="ticketList"></div>
+    </section>
+
+    <section class="page" id="page-dialog">
+      <div class="chat">
+        <div class="dialog-head">
+          <button class="icon" type="button" data-page="tickets" aria-label="Назад"><svg><use href="#i-back"/></svg></button>
+          <span><b id="dialogName"></b><small id="dialogId"></small></span>
+          <button class="chip" id="takeButton" type="button">Взять</button>
+          <button class="chip danger" id="closeButton" type="button">Закрыть</button>
+        </div>
+        <div class="messages" id="dialogMessages"></div>
+        <form class="composer" id="replyForm"><textarea id="replyInput" rows="1" maxlength="4000" placeholder="Ответ пользователю…" required></textarea><button type="submit" aria-label="Отправить"><svg><use href="#i-send"/></svg></button></form>
+      </div>
+    </section>
+
+    <section class="page" id="page-bugs"><h2>Отчёты об ошибках</h2><div class="list" id="bugList"></div></section>
+    <section class="page" id="page-applications"><h2>Заявки в команду</h2><div class="list" id="applicationList"></div></section>
+
+    <section class="page" id="page-admin">
+      <h2 id="panelTitle">Панель</h2>
+      <div id="adminBlock">
+        <div class="stats" id="stats"></div>
+        <form class="card form" id="broadcastForm">
+          <label><span>Рассылка всем пользователям</span><textarea id="broadcastText" maxlength="3900" required></textarea></label>
+          <button class="button" type="submit">Предпросмотр</button>
+          <button class="button ghost" id="broadcastConfirm" type="button" hidden>Подтвердить отправку</button>
+        </form>
+        <div class="result" id="broadcastResult" hidden></div>
+      </div>
+      <button class="button ghost block" id="exitStaff" type="button">Выйти из кабинета</button>
     </section>
   </main>
 
-  <nav class="bottom-nav" aria-label="Разделы">
-    <button class="nav-button active" type="button" data-page="home"><span>⌂</span>Главная</button>
-    <button class="nav-button" type="button" data-page="chat"><span>💬</span>Чат</button>
-    <button class="nav-button" type="button" data-page="commands"><span>☷</span>Команды</button>
-    <button class="nav-button" type="button" data-page="settings"><span>⚙</span>Настройки</button>
+  <nav id="userNav">
+    <button type="button" class="active" data-page="home"><svg><use href="#i-home"/></svg><span data-i="navHome">Главная</span></button>
+    <button type="button" data-action="support" data-nav="chat"><svg><use href="#i-chat"/></svg><span data-i="navChat">Чат</span></button>
+    <button type="button" data-page="more"><svg><use href="#i-grid"/></svg><span data-i="navMore">Команды</span></button>
+    <button type="button" data-page="settings"><svg><use href="#i-gear"/></svg><span data-i="navSettings">Настройки</span></button>
+  </nav>
+  <nav id="staffNav" hidden>
+    <button type="button" data-page="tickets"><svg><use href="#i-chat"/></svg><span>Обращения</span></button>
+    <button type="button" data-page="bugs"><svg><use href="#i-bug"/></svg><span>Ошибки</span></button>
+    <button type="button" data-page="applications" data-admin><svg><use href="#i-team"/></svg><span>Заявки</span></button>
+    <button type="button" data-page="admin"><svg><use href="#i-chart"/></svg><span>Панель</span></button>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script>
-    (() => {
-      const tg = window.Telegram?.WebApp;
-      const defaults = { theme: "system", plus: false, largeText: false, haptics: true, language: "ru" };
-      let settings = { ...defaults };
-      try { settings = { ...defaults, ...JSON.parse(localStorage.getItem("shel-mini-settings") || "{}") }; } catch (_) {}
-      const $ = (id) => document.getElementById(id);
-      const toast = $("toast");
-      let toastTimer;
-      let premiumActive = false;
-      let plusMode = "normal";
-      function save() { localStorage.setItem("shel-mini-settings", JSON.stringify(settings)); }
-      function buzz() { if (settings.haptics) tg?.HapticFeedback?.selectionChanged?.(); }
-      function showToast(text) { toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2100); }
-      function applySettings() {
-        const theme = settings.theme === "system" ? (tg?.colorScheme || "light") : settings.theme;
-        document.body.dataset.theme = theme;
-        document.body.classList.toggle("large-text", settings.largeText);
-        $("themeSelect").value = settings.theme;
-        $("plusSwitch").setAttribute("aria-checked", String(settings.plus));
-        $("settingsPlus").setAttribute("aria-checked", String(settings.plus));
-        $("textSwitch").setAttribute("aria-checked", String(settings.largeText));
-        $("hapticSwitch").setAttribute("aria-checked", String(settings.haptics));
-        $("plusDetails").hidden = !settings.plus;
-        $("languageSelect").value = settings.language || "ru";
-        document.documentElement.lang = settings.language || "ru";
-        const english = settings.language === "en";
-        const labels = english ? {
-          brand: "Support nearby", eyebrow: "💛 HERE FOR YOU", hero: "Ask for help or tell us what is going on.", status: "SHEL support is available",
-          home: "How can we help?", choose: "choose an action", support: "Support", supportCopy: "Message the team", bug: "Report a bug", bugCopy: "Help us fix it",
-          plus: "SHEL+ mode", plusSub: "Extra chat modes and shortcuts", tip: "Start with one small thing", tipCopy: "Tell us what happened. You do not need to explain everything at once.",
-          guide: "Quick guide", chat: "Chat", commands: "Commands", settings: "Settings", chatTitle: "SHEL chat", chatHint: "Write a message for an operator or AI.",
-          commandTitle: "Commands and actions", settingsTitle: "Settings", plans: "SHEL+ plans", apply: "Join the SHEL team", bugPage: "Report a bug"
-        } : {
-          brand: "Бюро помощи рядом", eyebrow: "💛 МЫ РЯДОМ", hero: "Здесь можно спокойно попросить помощи или рассказать о проблеме.", status: "Поддержка SHEL на связи",
-          home: "Чем помочь?", choose: "выбери действие", support: "Поддержка", supportCopy: "Задать вопрос команде", bug: "Сообщить об ошибке", bugCopy: "Помочь нам всё исправить",
-          plus: "Режим SHEL+", plusSub: "Дополнительные режимы чата и быстрые действия", tip: "Можно начать с малого", tipCopy: "Напиши, что случилось. Не обязательно сразу всё объяснять подробно.",
-          guide: "Памятка", chat: "Чат", commands: "Команды", settings: "Настройки", chatTitle: "Чат SHEL", chatHint: "Напиши сообщение — его увидит оператор или ИИ.",
-          commandTitle: "Команды и действия", settingsTitle: "Настройки", plans: "Тарифы SHEL+", apply: "Заявка в команду", bugPage: "Сообщить об ошибке"
-        };
-        $("brandTag").textContent = labels.brand;
-        $("heroEyebrow").textContent = labels.eyebrow;
-        $("heroCopy").textContent = labels.hero;
-        $("supportStatus").textContent = labels.status;
-        $("homeHeading").textContent = labels.home;
-        $("homeSubheading").textContent = labels.choose;
-        $("supportTitle").textContent = labels.support;
-        $("supportCopy").textContent = labels.supportCopy;
-        $("bugTitle").textContent = labels.bug;
-        $("bugCopy").textContent = labels.bugCopy;
-        document.querySelector(".plus-title").textContent = labels.plus;
-        document.querySelector(".plus-sub").textContent = labels.plusSub;
-        document.querySelector(".tip strong").textContent = labels.tip;
-        document.querySelector(".tip p").textContent = labels.tipCopy;
-        const settingNames = english ? ["Appearance", "SHEL+ mode", "Large text", "Haptic feedback", "Language", "SHEL+ subscription"] : ["Оформление", "Режим SHEL+", "Крупный текст", "Виброотклик", "Язык", "Подписка SHEL+"];
-        const settingDescs = english ? ["Adjust the app appearance", "Show enhanced chat options", "Make labels and descriptions larger", "Light feedback when tapping", "App interface language", "Your current access status"] : ["Подстроить вид приложения", "Показывать расширенные подсказки", "Увеличить подписи и описания", "Лёгкий сигнал при нажатии", "Язык интерфейса приложения", "Текущий статус доступа"];
-        document.querySelectorAll(".setting-name").forEach((el, index) => { el.textContent = settingNames[index] || el.textContent; });
-        document.querySelectorAll(".setting-desc").forEach((el, index) => { el.textContent = settingDescs[index] || el.textContent; });
-        const themeOptions = english ? ["Telegram theme", "Light", "Dark"] : ["Как в Telegram", "Светлое", "Тёмное"];
-        [...$("themeSelect").options].forEach((option, index) => { option.textContent = themeOptions[index] || option.textContent; });
-        $("chatPage").querySelector(".page-title").textContent = labels.chatTitle;
-        $("chatStatus").textContent = labels.chatHint;
-        $("commandsPage").querySelector(".page-title").textContent = labels.commandTitle;
-        $("settingsPage").querySelector(".page-title").textContent = labels.settingsTitle;
-        $("plansPage").querySelector(".page-title").textContent = labels.plans;
-        $("monthPlanTitle").textContent = english ? "30 days" : "На 30 дней";
-        $("monthPlanInfo").textContent = english ? "100 Telegram Stars · about 107 UAH · no auto-renewal" : "100 Telegram Stars · примерно 107 грн · без автопродления";
-        $("monthPlanButton").textContent = english ? "Buy 30 days" : "Купить на месяц";
-        $("yearPlanTitle").textContent = english ? "One year" : "На год";
-        $("yearPlanInfo").textContent = english ? "900 Telegram Stars · about 970 UAH" : "900 Telegram Stars · примерно 970 грн";
-        $("yearPlanButton").textContent = english ? "Buy one year" : "Купить на год";
-        $("lifePlanTitle").textContent = english ? "Lifetime" : "Навсегда";
-        $("lifePlanInfo").textContent = english ? "2500 Telegram Stars · about 2700 UAH" : "2500 Telegram Stars · примерно 2700 грн";
-        $("lifePlanButton").textContent = english ? "Buy lifetime" : "Купить навсегда";
-        $("applyPage").querySelector(".page-title").textContent = labels.apply;
-        $("bugPage").querySelector(".page-title").textContent = labels.bugPage;
-        document.querySelector('[data-page="guide"]').textContent = `✧ ${labels.guide}`;
-        document.querySelector('[data-page="chat"].nav-button').innerHTML = `<span>💬</span>${labels.chat}`;
-        document.querySelector('[data-page="commands"].nav-button').innerHTML = `<span>☷</span>${labels.commands}`;
-        document.querySelector('[data-page="settings"].nav-button').innerHTML = `<span>⚙</span>${labels.settings}`;
-        $("chatInput").placeholder = english ? "Write a message…" : "Напиши сообщение…";
-        $("chatForm").querySelector(".send-button").setAttribute("aria-label", english ? "Send" : "Отправить");
-        $("applyForm").querySelector(".primary-button").textContent = english ? "Send application" : "Отправить заявку";
-        $("bugForm").querySelector(".primary-button").textContent = english ? "Send report" : "Отправить отчёт";
-        $("broadcastForm").querySelector(".primary-button").textContent = english ? "Preview broadcast" : "Подготовить рассылку";
-        $("broadcastConfirm").textContent = english ? "Confirm send" : "Подтвердить отправку";
-        $("chatModes").querySelector('[data-mode="calm"]').textContent = english ? "Gentle" : "Спокойно";
-        $("chatModes").querySelector('[data-mode="steps"]').textContent = english ? "Steps" : "По шагам";
-        $("chatModes").querySelector('[data-mode="summary"]').textContent = english ? "Brief" : "Кратко";
-        $("plusChatModes").hidden = !premiumActive;
-        $("chatModes").hidden = !premiumActive;
-      }
-      function setPage(name) {
-        document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === `${name}Page`));
-        document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.page === name));
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        buzz();
-      }
-      let lastMessageId = 0;
-      let chatPoller = null;
-      async function api(path, options = {}) {
-        if (!tg?.initData) throw new Error("Открой приложение через кнопку в Telegram.");
-        const headers = new Headers(options.headers || {});
-        headers.set("X-Telegram-Init-Data", tg.initData);
-        headers.set("X-SHEL-Language", settings.language || "ru");
-        if (options.body) headers.set("Content-Type", "application/json");
-        const response = await fetch(path, { ...options, headers });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.detail || "Не удалось связаться с SHEL.");
-        return result;
-      }
-      async function refreshPremiumStatus() {
-        try {
-          const data = await api("/api/premium/status");
-          premiumActive = data.active;
-          const english = settings.language === "en";
-          const expiry = data.expires_at ? new Date(data.expires_at).toLocaleDateString(english ? "en" : "ru") : "";
-          $("subscriptionStatus").textContent = premiumActive ? (data.lifetime ? (english ? "SHEL+ active forever" : "SHEL+ активен навсегда") : `${english ? "SHEL+ active until" : "SHEL+ активен до"} ${expiry}`) : (english ? "No active subscription" : "Подписка не активна");
-          $("plusStatus").textContent = premiumActive ? (english ? "SHEL+ is active: reply modes are ready in chat." : "SHEL+ активен: режимы ответа доступны в чате.") : (english ? "Get SHEL+ to unlock the chat modes." : "Купи SHEL+, чтобы включить режимы ответа в чате.");
-          applySettings();
-        } catch (error) { $("subscriptionStatus").textContent = "Открой приложение через Telegram"; }
-      }
-      function showResult(id, result) {
-        const box = $(id);
-        if (!box) return;
-        box.replaceChildren();
-        box.hidden = false;
-        if (result.gif) {
-          const image = document.createElement("img");
-          image.src = `/gifs/${encodeURIComponent(result.gif)}`;
-          image.alt = "";
-          box.append(image);
-        }
-        const text = document.createElement("div");
-        text.textContent = result.text || result.message || "Готово.";
-        box.append(text);
-      }
-      function addBubble(item) {
-        if (item.id && item.id <= lastMessageId) return;
-        const list = $("chatMessages");
-        list.querySelector(".chat-empty")?.remove();
-        const bubble = document.createElement("div");
-        bubble.className = `bubble ${item.role === "user" ? "user" : "assistant"}`;
-        if (item.gif) {
-          const image = document.createElement("img");
-          image.src = `/gifs/${encodeURIComponent(item.gif)}`;
-          image.alt = "";
-          bubble.append(image);
-        }
-        const text = document.createElement("div");
-        text.textContent = item.content || item.text || "";
-        bubble.append(text);
-        list.append(bubble);
-        if (item.id) lastMessageId = Math.max(lastMessageId, item.id);
-        list.scrollTop = list.scrollHeight;
-      }
-      async function pollChat() {
-        try {
-          const data = await api(`/api/messages?after_id=${lastMessageId}`);
-          data.messages.forEach(addBubble);
-        } catch (error) { $("chatStatus").textContent = error.message; }
-      }
-      async function openChat() {
-        setPage("chat");
-        try {
-          const data = await api("/api/actions/support", { method: "POST" });
-          addBubble({ role: "assistant", text: data.text, gif: data.gif });
-          await pollChat();
-          if (!chatPoller) chatPoller = setInterval(pollChat, 2500);
-        } catch (error) { showToast(error.message); }
-      }
-      async function handleAction(action) {
-        buzz();
-        try {
-          if (action === "support") { await openChat(); return; }
-          if (action === "plans") { setPage("plans"); await refreshPremiumStatus(); return; }
-          if (action === "bug") {
-            setPage("bug");
-            const result = await api("/api/actions/bug", { method: "POST" });
-            showResult("bugResult", result);
-            return;
-          }
-          if (action === "apply") {
-            setPage("apply");
-            const result = await api("/api/actions/apply", { method: "POST" });
-            showResult("applyResult", result);
-            return;
-          }
-          if (action === "stats") {
-            const result = await api("/api/admin/stats");
-            const s = result.stats;
-            showResult("commandResult", { gif: result.gif, text: `Пользователей: ${s.users}\nАктивны за 30 дней: ${s.active_30_days}\nОткрытых обращений: ${s.open_tickets}\nЗаявок на рассмотрении: ${s.pending_applications}\nОператоров на дежурстве: ${s.online_staff}` });
-            return;
-          }
-          if (action === "broadcast") {
-            $("broadcastForm").hidden = false;
-            $("broadcastConfirm").hidden = true;
-            $("commandResult").hidden = true;
-            $("broadcastText").focus();
-            return;
-          }
-          if (action === "clear" && !window.confirm("Удалить историю переписки?")) return;
-          setPage("commands");
-          const result = await api(`/api/actions/${action}`, { method: "POST" });
-          showResult("commandResult", result);
-          if (result.cleared) {
-            $("chatMessages").replaceChildren();
-            lastMessageId = 0;
-          }
-        } catch (error) { showToast(error.message); }
-      }
-      async function loadCommands() {
-        try {
-          const data = await api("/api/commands");
-          const list = $("commandList");
-          list.replaceChildren();
-          data.commands.forEach((item) => {
-            const button = document.createElement("button");
-            button.className = "command-card";
-            button.type = "button";
-            const image = document.createElement("img");
-            image.src = `/gifs/${encodeURIComponent(item.gif)}`;
-            image.alt = "";
-            const copy = document.createElement("span");
-            const title = document.createElement("strong");
-            const englishTitles = { support: "Support", bug: "Report a bug", apply: "Join SHEL", privacy: "Privacy", clear: "Clear chat", myid: "My Telegram ID", stats: "Statistics", broadcast: "Broadcast", online: "Start duty", offline: "End duty" };
-            title.textContent = settings.language === "en" ? englishTitles[item.id] : item.title;
-            const description = document.createElement("small");
-            const englishDescriptions = { support: "Message an operator or AI", bug: "Send an issue report", apply: "Apply to the SHEL team", privacy: "How SHEL handles data", clear: "Delete chat history", myid: "Show your account ID", stats: "Users and support requests", broadcast: "Message SHEL users", online: "Accept new support requests", offline: "Stop receiving new requests" };
-            description.textContent = settings.language === "en" ? englishDescriptions[item.id] : item.description;
-            copy.append(title, description);
-            button.append(image, copy);
-            button.addEventListener("click", () => handleAction(item.id));
-            list.append(button);
-          });
-        } catch (error) { showToast(error.message); }
-      }
-      const firstName = tg?.initDataUnsafe?.user?.first_name;
-      if (firstName) $("userName").textContent = firstName;
-      if (tg) { tg.ready(); tg.expand(); }
-      applySettings();
-
-      document.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.page)));
-      document.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => handleAction(button.dataset.action)));
-      $("chatForm").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const input = $("chatInput");
-        const text = input.value.trim();
-        if (!text) return;
-        input.value = "";
-        addBubble({ role: "user", text });
-        $("chatStatus").textContent = "Отправляю…";
-        try {
-          const result = await api("/api/chat", { method: "POST", body: JSON.stringify({ text, mode: plusMode }) });
-          if (result.user_message_id) lastMessageId = Math.max(lastMessageId, result.user_message_id);
-          $("chatStatus").textContent = result.status === "operator" ? "Оператор подключится и ответит здесь." : "Ответ SHEL появится ниже.";
-          await pollChat();
-        } catch (error) { $("chatStatus").textContent = error.message; }
-      });
-      $("applyForm").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        try {
-          const result = await api("/api/application", { method: "POST", body: JSON.stringify({ text: $("applyText").value }) });
-          showResult("applyResult", result);
-          $("applyForm").reset();
-        } catch (error) { showToast(error.message); }
-      });
-      $("bugForm").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        try {
-          const result = await api("/api/bug", { method: "POST", body: JSON.stringify({ problem: $("bugProblem").value, step: $("bugStep").value }) });
-          showResult("bugResult", result);
-          $("bugForm").reset();
-        } catch (error) { showToast(error.message); }
-      });
-      $("broadcastForm").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        try {
-          const result = await api("/api/admin/broadcast", { method: "POST", body: JSON.stringify({ text: $("broadcastText").value, confirm: false }) });
-          showResult("commandResult", { gif: result.gif, text: `Предпросмотр: ${result.recipients} получателей.\n\n${result.text}\n\nПодтверди отправку кнопкой ниже.` });
-          $("broadcastConfirm").hidden = false;
-        } catch (error) { showToast(error.message); }
-      });
-      $("broadcastConfirm").addEventListener("click", async () => {
-        try {
-          const result = await api("/api/admin/broadcast", { method: "POST", body: JSON.stringify({ text: $("broadcastText").value, confirm: true }) });
-          showResult("commandResult", { gif: result.gif, text: `Рассылка закончена. Доставлено: ${result.sent}; не доставлено: ${result.failed}.` });
-          $("broadcastForm").hidden = true;
-        } catch (error) { showToast(error.message); }
-      });
-      $("languageSelect").addEventListener("change", (event) => {
-        settings.language = event.target.value;
-        save();
-        applySettings();
-        loadCommands();
-        refreshPremiumStatus();
-      });
-      document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => {
-        if (!premiumActive) { setPage("plans"); return; }
-        plusMode = button.dataset.mode;
-        document.querySelectorAll("[data-mode]").forEach((modeButton) => modeButton.classList.toggle("active", modeButton.dataset.mode === plusMode));
-        showToast(settings.language === "en" ? "SHEL+ reply mode selected" : "Режим SHEL+ выбран");
-        buzz();
-      }));
-      document.querySelectorAll("[data-buy-plan]").forEach((button) => button.addEventListener("click", async () => {
-        if (!tg?.openInvoice) { showToast("Открой приложение внутри Telegram, чтобы оплатить Stars."); return; }
-        try {
-          const invoice = await api("/api/payments/invoice", { method: "POST", body: JSON.stringify({ plan: button.dataset.buyPlan }) });
-          tg.openInvoice(invoice.invoice_url, async (status) => {
-            if (status === "paid") {
-              showToast("Платёж принят, активирую SHEL+…");
-              for (let attempt = 0; attempt < 8; attempt += 1) {
-                await new Promise((resolve) => setTimeout(resolve, 1200));
-                await refreshPremiumStatus();
-                if (premiumActive) break;
-              }
-              if (premiumActive) showToast("SHEL+ активирован ✨");
-            } else if (status === "failed") showToast("Платёж не прошёл. Попробуй ещё раз.");
-          });
-        } catch (error) { showToast(error.message); }
-      }));
-      loadCommands();
-      refreshPremiumStatus();
-      $("themeSelect").addEventListener("change", (event) => { settings.theme = event.target.value; save(); applySettings(); });
-      function toggle(button, key) { settings[key] = !settings[key]; save(); applySettings(); buzz(); }
-      $("plusSwitch").addEventListener("click", () => premiumActive ? toggle($("plusSwitch"), "plus") : setPage("plans"));
-      $("settingsPlus").addEventListener("click", () => premiumActive ? toggle($("settingsPlus"), "plus") : setPage("plans"));
-      $("textSwitch").addEventListener("click", () => toggle($("textSwitch"), "largeText"));
-      $("hapticSwitch").addEventListener("click", () => toggle($("hapticSwitch"), "haptics"));
-      tg?.onEvent?.("themeChanged", applySettings);
-    })();
-  </script>
+  <script src="/assets/app.js?v=2"></script>
 </body>
 </html>
