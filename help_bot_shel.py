@@ -1,11 +1,12 @@
 import logging
+import json
 import os
 import sqlite3
 from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
-from telegram import ReplyKeyboardMarkup, Update
+from telegram import KeyboardButton, ReplyKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 load_dotenv()
@@ -19,13 +20,17 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
 DB_PATH = Path(os.getenv("BOT_DB_PATH", "support_bot.sqlite3"))
 GIF_DIR = Path(os.getenv("BOT_GIF_DIR", str(Path(__file__).with_name("gifs"))))
 WELCOME_GIF = Path(os.getenv("WELCOME_GIF_PATH", str(GIF_DIR / "start.gif")))
+WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 ADMIN_IDS = {int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 AI_CLIENT = AsyncOpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
 MENU_SUPPORT = "💬 Поддержка"
 MENU_BUG = "🛠 Сообщить об ошибке"
 BUG_SUBMIT = "✅ Отправить отчёт"
 BUG_SKIP = "⏭ Без вложения"
-MAIN_MENU = ReplyKeyboardMarkup([[MENU_SUPPORT], [MENU_BUG]], resize_keyboard=True, is_persistent=True)
+main_menu_rows = [[MENU_SUPPORT], [MENU_BUG]]
+if WEBAPP_URL.startswith("https://"):
+    main_menu_rows.insert(0, [KeyboardButton("✨ SHEL — мини-приложение", web_app=WebAppInfo(url=WEBAPP_URL))])
+MAIN_MENU = ReplyKeyboardMarkup(main_menu_rows, resize_keyboard=True, is_persistent=True)
 BUG_MENU = ReplyKeyboardMarkup([[BUG_SUBMIT], [BUG_SKIP]], resize_keyboard=True)
 SYSTEM_PROMPT = """Ты — ИИ-помощник Бюро помощи SHEL 😇. Отвечай по-русски, спокойно, доброжелательно и без осуждения. Помогай разобраться с вопросом или выбрать следующий небольшой шаг. Поддерживай человека в обычных целях и трудных ситуациях; используй эмодзи умеренно. Если тебя спрашивают, честно скажи, что ты ИИ. Не ставь диагнозы, не обещай результат и не заменяй врача или другого специалиста. Не проси адрес, телефон, пароли и лишние личные данные. Если человек говорит о непосредственной опасности для себя или другого, посоветуй обратиться в местную экстренную службу и к надёжному взрослому или близкому человеку, который может быть рядом. Не давай инструкций для причинения вреда. Пиши коротко и задавай максимум один уточняющий вопрос за раз."""
 
@@ -174,6 +179,27 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "<code>/myid</code> — узнать свой Telegram ID\n"
         "<code>/help</code> — список команд")
     await reply_with_gif(update.effective_message, WELCOME_GIF, welcome, parse_mode="HTML", reply_markup=MAIN_MENU)
+
+
+async def handle_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+    try:
+        payload = json.loads(message.web_app_data.data)
+    except (AttributeError, json.JSONDecodeError, TypeError):
+        await message.reply_text("Не получилось прочитать действие из мини-приложения.", reply_markup=MAIN_MENU)
+        return
+
+    action = payload.get("action") if isinstance(payload, dict) else None
+    if action == "support":
+        await support_action(update, context)
+    elif action == "bug":
+        await start_bug_report(update, context)
+    elif action == "apply":
+        await apply_command(update, context)
+    elif action == "privacy":
+        await privacy(update, context)
+    else:
+        await message.reply_text("Выбери действие в мини-приложении ещё раз.", reply_markup=MAIN_MENU)
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -694,6 +720,7 @@ def main() -> None:
     app.add_handler(CommandHandler("applications", applications_command))
     app.add_handler(CommandHandler("approve", approve_application))
     app.add_handler(CommandHandler("reject", reject_application))
+    app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_web_app_data))
     app.add_handler(MessageHandler(filters.PHOTO | filters.VIDEO | filters.ANIMATION | filters.Document.ALL, handle_bug_media))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     logger.info("SHEL support bot started")

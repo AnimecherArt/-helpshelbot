@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f5ff">
+  <title>SHEL — помощь рядом</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f5ff;
+      --surface: rgba(255,255,255,.82);
+      --surface-solid: #fff;
+      --ink: #1c2140;
+      --muted: #737993;
+      --line: rgba(41,52,105,.10);
+      --primary: #5d65e8;
+      --primary-dark: #444bc8;
+      --accent: #ffcf6a;
+      --mint: #d9f7ed;
+      --shadow: 0 16px 40px rgba(39,46,105,.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 90% 5%, rgba(189,199,255,.65), transparent 30%),
+        radial-gradient(circle at 0% 42%, rgba(218,247,239,.55), transparent 28%),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding: max(18px, env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+      transition: background .25s, color .25s;
+    }
+    body[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111527;
+      --surface: rgba(29,35,59,.88);
+      --surface-solid: #1d233b;
+      --ink: #f3f5ff;
+      --muted: #a4abc9;
+      --line: rgba(222,226,255,.11);
+      --primary: #858bff;
+      --primary-dark: #a3a8ff;
+      --accent: #ffd577;
+      --mint: #243f43;
+      --shadow: 0 18px 44px rgba(0,0,0,.22);
+    }
+    body.large-text { font-size: 18px; }
+    button, select { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(100%, 460px); margin: 0 auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin: 2px 2px 20px; }
+    .brand { display:flex; gap:11px; align-items:center; }
+    .brand-mark {
+      width:44px; height:44px; display:grid; place-items:center; border-radius:16px;
+      color:white; font-weight:900; letter-spacing:-.08em; font-size:19px;
+      background:linear-gradient(145deg,#7179fb,#484fcf); box-shadow:0 8px 18px rgba(78,86,217,.25);
+    }
+    .brand-name { font-size:17px; font-weight:850; letter-spacing:.02em; }
+    .brand-tag { font-size:11px; color:var(--muted); margin-top:2px; }
+    .icon-button { border:1px solid var(--line); background:var(--surface); width:42px;height:42px;border-radius:15px; cursor:pointer; }
+    .hero {
+      position:relative; overflow:hidden; padding:22px; min-height:190px; border-radius:28px;
+      color:white; background:linear-gradient(135deg,#343b9a,#656ced 65%,#8990ff); box-shadow:var(--shadow);
+    }
+    .hero::after { content:"✦"; position:absolute; right:18px; top:8px; font-size:68px; color:rgba(255,255,255,.16); transform:rotate(12deg); }
+    .hero-eyebrow { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:99px; background:rgba(255,255,255,.15); font-size:11px; font-weight:700; }
+    .hero h1 { position:relative; z-index:1; margin:16px 0 7px; font-size:27px; line-height:1.08; letter-spacing:-.04em; }
+    .hero p { position:relative; z-index:1; max-width:280px; margin:0; color:rgba(255,255,255,.82); font-size:14px; line-height:1.45; }
+    .status { display:flex; align-items:center; gap:7px; margin-top:18px; font-size:11px; color:rgba(255,255,255,.86); }
+    .status-dot { width:7px;height:7px;border-radius:50%; background:#7df0bd; box-shadow:0 0 0 4px rgba(125,240,189,.15); }
+    .section-heading { display:flex; align-items:end; justify-content:space-between; margin:24px 3px 12px; }
+    .section-heading h2 { margin:0; font-size:17px; letter-spacing:-.02em; }
+    .section-heading span { color:var(--muted); font-size:11px; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+    .action-card { min-height:135px; padding:15px; border:1px solid var(--line); border-radius:22px; background:var(--surface); box-shadow:0 8px 20px rgba(39,46,105,.04); text-align:left; cursor:pointer; transition:transform .18s,border-color .18s; }
+    .action-card:active { transform:scale(.98); }
+    .action-icon { display:grid; place-items:center; width:38px;height:38px;border-radius:14px; background:#e7eaff; font-size:19px; }
+    .action-card.bug .action-icon { background:#fff0d9; }
+    [data-theme="dark"] .action-icon { background:#30385f; }
+    [data-theme="dark"] .action-card.bug .action-icon { background:#514333; }
+    .action-title { display:block; margin-top:12px; font-weight:800; font-size:14px; }
+    .action-copy { display:block; margin-top:4px; color:var(--muted); font-size:11px; line-height:1.35; }
+    .plus-card { margin-top:14px; padding:16px; border:1px solid rgba(106,116,234,.18); border-radius:23px; background:linear-gradient(125deg,rgba(229,232,255,.88),var(--surface)); }
+    [data-theme="dark"] .plus-card { background:linear-gradient(125deg,#292e59,var(--surface)); }
+    .plus-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .plus-label { display:flex; align-items:center; gap:9px; }
+    .plus-star { display:grid; place-items:center; width:35px;height:35px;border-radius:13px; background:var(--accent); color:#443a23; }
+    .plus-title { font-weight:850; font-size:14px; }
+    .plus-sub { margin-top:3px; color:var(--muted); font-size:11px; }
+    .switch { position:relative; width:48px;height:28px; border:0; border-radius:99px; background:#b8bfd7; cursor:pointer; transition:background .18s; }
+    .switch::after { content:""; position:absolute; top:4px; left:4px; width:20px;height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.15); transition:transform .18s; }
+    .switch[aria-checked="true"] { background:var(--primary); }
+    .switch[aria-checked="true"]::after { transform:translateX(20px); }
+    .plus-details { margin-top:13px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; line-height:1.45; }
+    .plus-details[hidden] { display:none; }
+    .plus-shortcuts { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+    .chip { padding:8px 10px; border:1px solid var(--line); border-radius:99px; background:var(--surface-solid); font-size:11px; cursor:pointer; }
+    .tip { display:flex; align-items:flex-start; gap:11px; margin-top:14px; padding:15px; border-radius:20px; background:var(--surface); border:1px solid var(--line); }
+    .tip-icon { font-size:19px; }
+    .tip strong { display:block; font-size:12px; }
+    .tip p { margin:4px 0 0; color:var(--muted); font-size:11px; line-height:1.4; }
+    .page { display:none; }
+    .page.active { display:block; animation:rise .2s ease-out; }
+    @keyframes rise { from { opacity:0; transform:translateY(5px); } to {opacity:1;transform:none;} }
+    .page-title { margin:4px 3px 16px; font-size:24px; letter-spacing:-.04em; }
+    .guide-list { display:grid; gap:10px; }
+    .guide-item { padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--surface); }
+    .guide-item strong { display:block; font-size:14px; }
+    .guide-item p { margin:6px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+    .setting-card { padding:4px 15px; border:1px solid var(--line); border-radius:22px; background:var(--surface); }
+    .setting-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+    .setting-row:last-child { border:0; }
+    .setting-name { font-size:13px; font-weight:750; }
+    .setting-desc { margin-top:3px; color:var(--muted); font-size:11px; }
+    .select { max-width:136px; padding:9px 11px; color:var(--ink); background:var(--surface-solid); border:1px solid var(--line); border-radius:12px; }
+    .privacy-note { margin:13px 4px; color:var(--muted); font-size:11px; line-height:1.5; }
+    .bottom-nav { position:fixed; z-index:5; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; width:min(calc(100% - 28px),430px); padding:7px; border:1px solid var(--line); border-radius:20px; background:var(--surface-solid); box-shadow:0 10px 30px rgba(25,30,70,.15); backdrop-filter:blur(16px); }
+    .nav-button { flex:1; padding:9px 4px; border:0; border-radius:14px; background:transparent; color:var(--muted); cursor:pointer; font-size:10px; font-weight:750; }
+    .nav-button span { display:block; margin-bottom:3px; font-size:16px; }
+    .nav-button.active { color:var(--primary-dark); background:rgba(105,113,232,.10); }
+    .toast { position:fixed; z-index:10; left:50%; bottom:88px; transform:translate(-50%,12px); opacity:0; padding:11px 14px; border-radius:14px; background:#222844; color:#fff; font-size:12px; pointer-events:none; transition:.2s; white-space:nowrap; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">S</div><div><div class="brand-name">SHEL</div><div class="brand-tag">Бюро помощи рядом</div></div></div>
+      <button class="icon-button" type="button" data-page="settings" aria-label="Настройки">⚙️</button>
+    </header>
+
+    <section class="page active" id="homePage">
+      <div class="hero">
+        <div class="hero-eyebrow">💛 МЫ РЯДОМ</div>
+        <h1>Привет, <span id="userName">друг</span>!</h1>
+        <p>Здесь можно спокойно попросить помощи или рассказать о проблеме.</p>
+        <div class="status"><i class="status-dot"></i> Поддержка SHEL на связи</div>
+      </div>
+
+      <div class="section-heading"><h2>Чем помочь?</h2><span>выбери действие</span></div>
+      <div class="actions">
+        <button class="action-card" type="button" data-action="support"><span class="action-icon">💬</span><span class="action-title">Поддержка</span><span class="action-copy">Задать вопрос команде</span></button>
+        <button class="action-card bug" type="button" data-action="bug"><span class="action-icon">🛠️</span><span class="action-title">Сообщить об ошибке</span><span class="action-copy">Помочь нам всё исправить</span></button>
+      </div>
+
+      <section class="plus-card">
+        <div class="plus-top">
+          <div class="plus-label"><span class="plus-star">✦</span><div><div class="plus-title">Режим SHEL+</div><div class="plus-sub">Больше подсказок и быстрых действий</div></div></div>
+          <button class="switch" id="plusSwitch" type="button" role="switch" aria-label="Режим SHEL плюс" aria-checked="false"></button>
+        </div>
+        <div class="plus-details" id="plusDetails" hidden>
+          Собери обращение по шагам и открой полезные подсказки. Настройка сохраняется только на этом устройстве.
+          <div class="plus-shortcuts"><button class="chip" type="button" data-page="guide">Памятка</button><button class="chip" type="button" data-action="apply">В команду SHEL</button><button class="chip" type="button" data-action="privacy">Приватность</button></div>
+        </div>
+      </section>
+
+      <div class="tip"><span class="tip-icon">🌱</span><div><strong>Можно начать с малого</strong><p>Напиши, что случилось. Не обязательно сразу всё объяснять подробно.</p></div></div>
+    </section>
+
+    <section class="page" id="guidePage">
+      <h1 class="page-title">Небольшая памятка</h1>
+      <div class="guide-list">
+        <article class="guide-item"><strong>💬 Как попросить помощи</strong><p>Опиши, что происходит сейчас и какой ответ или следующий шаг был бы полезен.</p></article>
+        <article class="guide-item"><strong>🛠️ Как сообщить об ошибке</strong><p>Укажи, что случилось и на каком шаге. Если удобно, приложи скриншот или видео.</p></article>
+        <article class="guide-item"><strong>🔒 Береги личные данные</strong><p>Не отправляй пароли, адрес, номер телефона или платёжные данные. Историю можно удалить командой /clear.</p></article>
+      </div>
+      <div class="tip"><span class="tip-icon">✨</span><div><strong>Не знаешь, с чего начать?</strong><p>Нажми «Поддержка» — можно написать даже коротко: «Мне нужна помощь».</p></div></div>
+    </section>
+
+    <section class="page" id="settingsPage">
+      <h1 class="page-title">Настройки</h1>
+      <div class="setting-card">
+        <div class="setting-row"><div><div class="setting-name">Оформление</div><div class="setting-desc">Подстроить вид приложения</div></div><select class="select" id="themeSelect" aria-label="Оформление"><option value="system">Как в Telegram</option><option value="light">Светлое</option><option value="dark">Тёмное</option></select></div>
+        <div class="setting-row"><div><div class="setting-name">Режим SHEL+</div><div class="setting-desc">Показывать расширенные подсказки</div></div><button class="switch" id="settingsPlus" type="button" role="switch" aria-label="Режим SHEL плюс" aria-checked="false"></button></div>
+        <div class="setting-row"><div><div class="setting-name">Крупный текст</div><div class="setting-desc">Увеличить подписи и описания</div></div><button class="switch" id="textSwitch" type="button" role="switch" aria-label="Крупный текст" aria-checked="false"></button></div>
+        <div class="setting-row"><div><div class="setting-name">Виброотклик</div><div class="setting-desc">Лёгкий сигнал при нажатии</div></div><button class="switch" id="hapticSwitch" type="button" role="switch" aria-label="Виброотклик" aria-checked="true"></button></div>
+      </div>
+      <p class="privacy-note">Настройки оформления хранятся в браузере Telegram на твоём устройстве. Имя используется только для приветствия на этом экране.</p>
+      <button class="action-card" type="button" data-action="privacy" style="width:100%;min-height:72px"><span class="action-title" style="margin-top:0">Посмотреть правила приватности →</span><span class="action-copy">Открыть сообщение бота о данных</span></button>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Разделы">
+    <button class="nav-button active" type="button" data-page="home"><span>⌂</span>Главная</button>
+    <button class="nav-button" type="button" data-page="guide"><span>✧</span>Памятка</button>
+    <button class="nav-button" type="button" data-page="settings"><span>⚙</span>Настройки</button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const tg = window.Telegram?.WebApp;
+      const defaults = { theme: "system", plus: false, largeText: false, haptics: true };
+      let settings = { ...defaults };
+      try { settings = { ...defaults, ...JSON.parse(localStorage.getItem("shel-mini-settings") || "{}") }; } catch (_) {}
+      const $ = (id) => document.getElementById(id);
+      const toast = $("toast");
+      let toastTimer;
+      function save() { localStorage.setItem("shel-mini-settings", JSON.stringify(settings)); }
+      function buzz() { if (settings.haptics) tg?.HapticFeedback?.selectionChanged?.(); }
+      function showToast(text) { toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2100); }
+      function applySettings() {
+        const theme = settings.theme === "system" ? (tg?.colorScheme || "light") : settings.theme;
+        document.body.dataset.theme = theme;
+        document.body.classList.toggle("large-text", settings.largeText);
+        $("themeSelect").value = settings.theme;
+        $("plusSwitch").setAttribute("aria-checked", String(settings.plus));
+        $("settingsPlus").setAttribute("aria-checked", String(settings.plus));
+        $("textSwitch").setAttribute("aria-checked", String(settings.largeText));
+        $("hapticSwitch").setAttribute("aria-checked", String(settings.haptics));
+        $("plusDetails").hidden = !settings.plus;
+      }
+      function setPage(name) {
+        document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === `${name}Page`));
+        document.querySelectorAll(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.page === name));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        buzz();
+      }
+      function sendAction(action) {
+        buzz();
+        if (!tg) { showToast("Открой приложение через кнопку в Telegram"); return; }
+        tg.sendData(JSON.stringify({ action }));
+      }
+      const firstName = tg?.initDataUnsafe?.user?.first_name;
+      if (firstName) $("userName").textContent = firstName;
+      if (tg) { tg.ready(); tg.expand(); }
+      applySettings();
+
+      document.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.page)));
+      document.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => sendAction(button.dataset.action)));
+      $("themeSelect").addEventListener("change", (event) => { settings.theme = event.target.value; save(); applySettings(); });
+      function toggle(button, key) { settings[key] = !settings[key]; save(); applySettings(); buzz(); }
+      $("plusSwitch").addEventListener("click", () => toggle($("plusSwitch"), "plus"));
+      $("settingsPlus").addEventListener("click", () => toggle($("settingsPlus"), "plus"));
+      $("textSwitch").addEventListener("click", () => toggle($("textSwitch"), "largeText"));
+      $("hapticSwitch").addEventListener("click", () => toggle($("hapticSwitch"), "haptics"));
+      tg?.onEvent?.("themeChanged", applySettings);
+    })();
+  </script>
+</body>
+</html>
