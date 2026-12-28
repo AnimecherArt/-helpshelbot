@@ -9,8 +9,9 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
-from fastapi.staticfiles import StaticFiles
+import httpx
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 from telegram import Bot, LabeledPrice
@@ -25,6 +26,41 @@ BOT_TOKEN = bot_app.BOT_TOKEN
 logger = logging.getLogger("shel_webapp")
 app = FastAPI(title="SHEL Mini App API", docs_url=None, redoc_url=None)
 ai_client = AsyncOpenAI(api_key=bot_app.OPENAI_API_KEY) if bot_app.OPENAI_API_KEY else None
+
+LOCAL_API_URL = os.getenv("SHEL_LOCAL_API_URL", "").strip().rstrip("/")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://site.piratus.online", "https://shel-mini-app.onrender.com"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["X-Telegram-Init-Data", "X-SHEL-Language", "Content-Type"],
+)
+
+
+@app.middleware("http")
+async def forward_to_local_api(request, call_next):
+    if not LOCAL_API_URL:
+        return await call_next(request)
+    target = LOCAL_API_URL + request.url.path
+    if request.url.query:
+        target += "?" + request.url.query
+    excluded = {"host", "connection", "content-length", "transfer-encoding", "accept-encoding"}
+    headers = {key: value for key, value in request.headers.items() if key.lower() not in excluded}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0)) as client:
+            upstream = await client.request(
+                request.method, target, headers=headers, content=await request.body()
+            )
+    except httpx.HTTPError as exc:
+        logger.warning("Local API tunnel unavailable (%s)", type(exc).__name__)
+        return JSONResponse(status_code=503, content={"detail": "SHEL API на ПК пока недоступен."})
+    response_headers = {
+        key: value for key, value in upstream.headers.items()
+        if key.lower() not in {"connection", "content-length", "content-encoding", "transfer-encoding"}
+    }
+    return Response(content=upstream.content, status_code=upstream.status_code, headers=response_headers)
+
+
 
 
 class ChatInput(BaseModel):
@@ -665,4 +701,4 @@ async def admin_decide(application_id: int, decision: str, user: dict = Depends(
     return {"ok": True}
 
 
-app.mount("/assets", StaticFiles(directory=WEB_ROOT / "assets"), name="assets")
+# Frontend assets are optional; the Mini App serves its inline bundle from index.html.
